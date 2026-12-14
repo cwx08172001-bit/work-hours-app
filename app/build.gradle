@@ -2,6 +2,22 @@ plugins {
     id 'com.android.application'
 }
 
+// Launcher icon: icon.b64 holds the PNG as base64 text (so it can be
+// committed through text-only tooling); decode it into a generated
+// resource directory before building.
+def iconResDir = layout.buildDirectory.dir('generated/iconRes')
+tasks.register('generateLauncherIcon') {
+    def b64File = file('icon.b64')
+    def outFile = iconResDir.get().file('mipmap-xxxhdpi/ic_launcher.png').asFile
+    inputs.file(b64File)
+    outputs.file(outFile)
+    doLast {
+        outFile.parentFile.mkdirs()
+        outFile.bytes = Base64.decoder.decode(b64File.text.replaceAll('\\s', ''))
+    }
+}
+tasks.named('preBuild').configure { dependsOn('generateLauncherIcon') }
+
 android {
     namespace 'com.example.workhours'
     compileSdk 34
@@ -41,5 +57,11 @@ android {
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main {
+            res.srcDir(iconResDir.get().asFile)
+        }
     }
 }
